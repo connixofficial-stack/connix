@@ -57,6 +57,7 @@ const DEFAULT_CONFIG: HeaderMenuConfig = {
   },
   wishlist: { show: true },
   showDarkModeToggle: false,
+  enableGlassmorphism: false,
 };
 
 const LAYOUT_STYLES: LayoutOption<HeaderLayoutStyle>[] = [
@@ -273,6 +274,10 @@ export default function HeaderMenuExperiencePage() {
 
   const updateShowDarkModeToggle = (value: boolean) => {
     setConfig(prev => ({ ...prev, showDarkModeToggle: value }));
+  };
+
+  const updateEnableGlassmorphism = (value: boolean) => {
+    setConfig(prev => ({ ...prev, enableGlassmorphism: value }));
   };
 
   const updateBorderRadiusStyle = (value: NonNullable<HeaderMenuConfig['borderRadiusStyle']>) => {
@@ -664,6 +669,12 @@ export default function HeaderMenuExperiencePage() {
               onChange={updateShowDarkModeToggle}
               accentColor={resolvedBrandColor}
             />
+            <ToggleRow
+              label="Bật nền Glassmorphism (macOS style)"
+              checked={config.enableGlassmorphism ?? false}
+              onChange={updateEnableGlassmorphism}
+              accentColor={resolvedBrandColor}
+            />
             <div className="py-2 px-2.5 bg-slate-100/50 dark:bg-slate-800/40 rounded-lg border border-slate-200/25 dark:border-slate-700/30 mt-1 flex items-center justify-between gap-2 text-xs">
               <span className="text-slate-500 dark:text-slate-400 font-medium">
                 Mặc định cả web: <span className="text-slate-700 dark:text-slate-350 font-bold">{
@@ -928,7 +939,7 @@ export default function HeaderMenuExperiencePage() {
                   <p className="text-[11px] font-medium text-slate-500 uppercase tracking-wider mb-1">Social icons</p>
                   <p className="text-[11px] leading-5 text-slate-400">
                     Social icons (YouTube, TikTok, Facebook, Instagram) lấy URL từ Settings → Social Media.
-                    Chỉnh sửa tại <a href="/system/settings" className="text-cyan-600 hover:underline">System Settings</a>.
+                    Chỉnh sửa tại <Link href="/system/settings" className="text-cyan-600 hover:underline">System Settings</Link>.
                   </p>
                 </div>
               </div>

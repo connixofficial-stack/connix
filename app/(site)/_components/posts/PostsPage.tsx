@@ -435,6 +435,9 @@ function PostsContent() {
         brandColor={brandColor}
         radiusClass={radiusClass}
         isDark={isDark}
+        darkModePremiumBorder={listConfig.darkModePremiumBorder}
+        showDetailButton={listConfig.showDetailButton}
+        detailButtonText={listConfig.detailButtonText}
       />
     );
   };
@@ -472,6 +475,9 @@ function PostsContent() {
         brandColor={brandColor}
         radiusClass={radiusClass}
         isDark={isDark}
+        darkModePremiumBorder={listConfig.darkModePremiumBorder}
+        showDetailButton={listConfig.showDetailButton}
+        detailButtonText={listConfig.detailButtonText}
       />
     );
   };

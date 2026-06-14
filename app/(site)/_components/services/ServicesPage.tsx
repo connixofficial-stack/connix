@@ -432,6 +432,9 @@ function ServicesContent() {
         brandColor={brandColor}
         radiusClass={radiusClass}
         isDark={isDark}
+        darkModePremiumBorder={listConfig.darkModePremiumBorder}
+        showDetailButton={listConfig.showDetailButton}
+        detailButtonText={listConfig.detailButtonText}
       />
     );
   };
@@ -483,6 +486,9 @@ function ServicesContent() {
         brandColor={brandColor}
         radiusClass={radiusClass}
         isDark={isDark}
+        darkModePremiumBorder={listConfig.darkModePremiumBorder}
+        showDetailButton={listConfig.showDetailButton}
+        detailButtonText={listConfig.detailButtonText}
       />
     );
   };

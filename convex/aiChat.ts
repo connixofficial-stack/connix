@@ -51,6 +51,26 @@ type SearchItem = {
   url: string;
 };
 
+type ChatMessage = {
+  content: string;
+  role: "assistant" | "system" | "user";
+};
+
+type ChatjptAnswerArgs = {
+  assistantContext: string;
+  message: string;
+  model: string;
+  sourcePath?: string;
+  suggestions: SearchItem[];
+  systemPrompt: string;
+};
+
+type ChatjptRequestBody = {
+  messages: ChatMessage[];
+  model: string;
+  stream?: boolean;
+};
+
 type SearchGroup = {
   items: SearchItem[];
 };
@@ -124,6 +144,8 @@ const normalizeRuntimeModel = (provider: AiProvider, value: unknown) => {
 
 const sanitizeMessage = (message: string) => message.trim().slice(0, 1200);
 
+const isHtmlResponse = (value: string) => /<(?:!doctype|html|head|body)\b/i.test(value);
+
 const GREETING_ONLY_QUERIES = new Set([
   "alo",
   "cam on",
@@ -159,6 +181,29 @@ const formatSuggestionsForPrompt = (suggestions: SearchItem[]) => {
     .map((item, index) => `${index + 1}. [${item.type}] ${item.title} - ${item.url}`)
     .join("\n");
 };
+
+function buildChatjptUserContent(args: ChatjptAnswerArgs) {
+  return [
+    args.assistantContext,
+    `Câu hỏi khách: ${args.message}`,
+    args.sourcePath ? `Trang hiện tại: ${args.sourcePath}` : "",
+    "",
+    "Dữ liệu site liên quan:",
+    formatSuggestionsForPrompt(args.suggestions),
+  ].filter(Boolean).join("\n");
+}
+
+function buildChatjptRequestBody(args: ChatjptAnswerArgs, stream = false): ChatjptRequestBody {
+  const body: ChatjptRequestBody = {
+    messages: [
+      { role: "system", content: args.systemPrompt },
+      { role: "user", content: buildChatjptUserContent(args) },
+    ],
+    model: normalizeChatjptModel(args.model),
+  };
+
+  return stream ? { ...body, stream: true } : body;
+}
 
 const flattenSuggestions = (result: SearchResult): SearchItem[] => {
   const orderedGroups = [
@@ -320,6 +365,9 @@ function buildChatjptHttpError(status: number, raw: string): string {
   const prefix = `ChatJPT API error: HTTP ${status}`;
   const trimmed = raw.trim();
   if (!trimmed) return prefix;
+  if (isHtmlResponse(trimmed)) {
+    return `${prefix}: ChatJPT đang từ chối yêu cầu hoặc trả về HTML thay vì JSON. Vui lòng thử lại sau hoặc chuyển provider AI sang Gemini.`;
+  }
 
   try {
     const parsed = JSON.parse(trimmed);
@@ -330,35 +378,23 @@ function buildChatjptHttpError(status: number, raw: string): string {
   }
 }
 
-async function generateChatjptAnswer(args: {
-  assistantContext: string;
-  message: string;
-  model: string;
-  sourcePath?: string;
-  suggestions: SearchItem[];
-  systemPrompt: string;
-}) {
+class ChatjptHttpError extends Error {
+  status: number;
+
+  constructor(status: number, raw: string) {
+    super(buildChatjptHttpError(status, raw));
+    this.name = "ChatjptHttpError";
+    this.status = status;
+  }
+}
+
+async function generateChatjptAnswer(args: ChatjptAnswerArgs) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 15000);
 
-  const userContent = [
-    args.assistantContext,
-    `Câu hỏi khách: ${args.message}`,
-    args.sourcePath ? `Trang hiện tại: ${args.sourcePath}` : "",
-    "",
-    "Dữ liệu site liên quan:",
-    formatSuggestionsForPrompt(args.suggestions),
-  ].filter(Boolean).join("\n");
-
   try {
     const response = await fetch(CHATJPT_API_ENDPOINT, {
-      body: JSON.stringify({
-        model: normalizeChatjptModel(args.model),
-        messages: [
-          { role: "system", content: args.systemPrompt },
-          { role: "user", content: userContent },
-        ],
-      }),
+      body: JSON.stringify(buildChatjptRequestBody(args)),
       headers: {
         "Content-Type": "application/json",
       },
@@ -368,7 +404,7 @@ async function generateChatjptAnswer(args: {
 
     const raw = await response.text();
     if (!response.ok) {
-      throw new Error(buildChatjptHttpError(response.status, raw));
+      throw new ChatjptHttpError(response.status, raw);
     }
 
     let text = "";

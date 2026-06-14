@@ -813,12 +813,17 @@ export const getById = query({
 });
 
 export const listByIds = query({
-  args: { ids: v.array(v.id("products")) },
+  args: { ids: v.array(v.string()) },
   handler: async (ctx, args) => {
-    if (args.ids.length === 0) {
+    const ids = args.ids
+      .map((id) => ctx.db.normalizeId("products", id))
+      .filter((id): id is Id<"products"> => id !== null);
+
+    if (ids.length === 0) {
       return [];
     }
-    const products = await Promise.all(args.ids.map((id) => ctx.db.get(id)));
+
+    const products = await Promise.all(ids.map((id) => ctx.db.get(id)));
     const filtered = products.filter((product): product is Doc<"products"> => Boolean(product));
     const settings = await getVariantSettings(ctx);
     return resolveVariantOverrides(ctx, filtered, settings);
@@ -1016,7 +1021,7 @@ export const listPublishedPaginated = query({
         };
       }
     } else if (args.productTypeId) {
-      let query = ctx.db
+      const query = ctx.db
         .query("products")
         .withIndex("by_type_status_effectivePrice", (q) =>
           q.eq("productTypeId", args.productTypeId!).eq("status", "Active")
@@ -1026,7 +1031,7 @@ export const listPublishedPaginated = query({
         .order(sortBy === "oldest" ? "asc" : "desc")
         .paginate(args.paginationOpts);
     } else if (sortBy === "popular") {
-      let query = ctx.db
+      const query = ctx.db
         .query("products")
         .withIndex("by_status_sales", (q) => q.eq("status", "Active"));
 
@@ -1034,7 +1039,7 @@ export const listPublishedPaginated = query({
         .order("desc")
         .paginate(args.paginationOpts);
     } else {
-      let query = ctx.db
+      const query = ctx.db
         .query("products")
         .withIndex("by_status_order", (q) => q.eq("status", "Active"));
 
@@ -1139,7 +1144,7 @@ export const listPublishedWithOffset = query({
         products = products.filter((product) => product.status === "Active" && (!args.productTypeId || product.productTypeId === args.productTypeId));
       }
     } else if (args.productTypeId) {
-      let query = ctx.db
+      const query = ctx.db
         .query("products")
         .withIndex("by_type_status_effectivePrice", (q) =>
           q.eq("productTypeId", args.productTypeId!).eq("status", "Active")
@@ -1147,13 +1152,13 @@ export const listPublishedWithOffset = query({
 
       products = await query.take(fetchLimit);
     } else if (sortBy === "popular") {
-      let query = ctx.db
+      const query = ctx.db
         .query("products")
         .withIndex("by_status_sales", (q) => q.eq("status", "Active"));
 
       products = await query.order("desc").take(fetchLimit);
     } else {
-      let query = ctx.db
+      const query = ctx.db
         .query("products")
         .withIndex("by_status_order", (q) => q.eq("status", "Active"));
 
@@ -1380,7 +1385,7 @@ export const countPublished = query({
         products = products.filter((product) => product.status === "Active" && (!args.productTypeId || product.productTypeId === args.productTypeId));
       }
     } else if (args.productTypeId) {
-      let query = ctx.db
+      const query = ctx.db
         .query("products")
         .withIndex("by_type_status_effectivePrice", (q) =>
           q.eq("productTypeId", args.productTypeId!).eq("status", "Active")
@@ -1388,7 +1393,7 @@ export const countPublished = query({
 
       products = await query.collect();
     } else {
-      let query = ctx.db
+      const query = ctx.db
         .query("products")
         .withIndex("by_status_order", (q) => q.eq("status", "Active"));
 
